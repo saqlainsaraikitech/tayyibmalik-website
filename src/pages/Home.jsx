@@ -25,7 +25,11 @@ const HOLD_MS = 2600 // full name stays on screen
 const EMPTY_MS = 500 // pause before writing again
 const START_MS = 400 // first letter after page load
 const LETTERS = [...NAME_FULL].map((ch, i) => ({ ch, gold: i >= NAME_PLAIN.length }))
-const SPARK_PAD = 60 // room (px) around the heading for particles to fly into
+// Room (px) around the heading for particles to fly into. Deliberately large:
+// on the user's desktop Chrome the canvas edges rendered as stretched flame
+// streaks when bright spark pixels sat near them, so the edges now sit far
+// beyond any spark's reach (~40px) and stay fully transparent.
+const SPARK_PAD = 160
 
 // How it stays smooth:
 //  - every letter is always in the page; typing/erasing only toggles a class,
@@ -51,9 +55,9 @@ function TypewriterName() {
     if (reduced || !canvasRef.current) return
     const layer = createParticleLayer(canvasRef.current)
     const h1 = h1Ref.current
-    // Height pads only the top: the canvas ends at the heading's bottom edge,
-    // so sparks can never splash onto the intro paragraph below it.
-    if (h1) layer.resize(h1.offsetWidth + SPARK_PAD * 2, h1.offsetHeight + SPARK_PAD)
+    // Padded on every side (see SPARK_PAD). Sparks float upward, so even with
+    // room below the heading they never rain onto the intro paragraph.
+    if (h1) layer.resize(h1.offsetWidth + SPARK_PAD * 2, h1.offsetHeight + SPARK_PAD * 2)
     layerRef.current = layer
     return () => {
       layer.destroy()
@@ -64,7 +68,7 @@ function TypewriterName() {
   useLayoutEffect(() => {
     const h1 = h1Ref.current
     if (!layerRef.current || !h1) return
-    layerRef.current.resize(h1.offsetWidth + SPARK_PAD * 2, h1.offsetHeight + SPARK_PAD)
+    layerRef.current.resize(h1.offsetWidth + SPARK_PAD * 2, h1.offsetHeight + SPARK_PAD * 2)
   }, [layoutTick])
 
   // Typed a letter → sparks. Erased a letter → it dissolves into rising dust.

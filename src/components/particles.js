@@ -19,7 +19,9 @@ export function createParticleLayer(canvas) {
   const scale = () => (window.innerWidth < 600 ? 0.6 : 1)
 
   function resize(width, height) {
-    dpr = Math.min(window.devicePixelRatio || 1, 2)
+    // Backing store capped at CSS pixels: sparks are 1px dots, so retina
+    // resolution buys nothing and only adds GPU compositing load.
+    dpr = 1
     canvas.width = Math.round(width * dpr)
     canvas.height = Math.round(height * dpr)
     canvas.style.width = `${width}px`
@@ -85,8 +87,8 @@ export function createParticleLayer(canvas) {
         x: cx + rand(-rect.w * 0.3, rect.w * 0.3),
         y: cy + rand(-rect.h * 0.25, rect.h * 0.25),
         vx: Math.cos(ang) * sp,
-        vy: Math.sin(ang) * sp - 0.6,
-        gravity: 0.06,
+        vy: Math.sin(ang) * sp - 1.0, // fountain upward, away from the paragraph
+        gravity: -0.02, // sparks float up like embers instead of raining down
         drag: 0.94,
         size: rand(0.7, 1.5),
         life,
