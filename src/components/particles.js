@@ -38,7 +38,10 @@ export function createParticleLayer(canvas) {
     last = now
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, canvas.width, canvas.height)
-    ctx.globalCompositeOperation = 'lighter' // overlapping sparks glow brighter
+    // Normal blending, NOT 'lighter': additive sparks stack into a white-hot
+    // blob over the letters when several bursts/dissolves overlap (seen on
+    // desktop Chrome around "& Co."). Plain dots stay sparkly but can never
+    // obscure the title.
 
     parts = parts.filter((p) => (p.life -= dt) > 0)
     for (const p of parts) {
@@ -50,10 +53,10 @@ export function createParticleLayer(canvas) {
       const a = t < 0.7 ? t / 0.7 : 1 // fade during the last 70% of life
       const r = p.size * (0.5 + 0.5 * t)
       // soft halo + bright core
-      ctx.globalAlpha = a * 0.25
+      ctx.globalAlpha = a * 0.16
       ctx.fillStyle = p.color
       ctx.beginPath()
-      ctx.arc(p.x, p.y, r * 2.6, 0, Math.PI * 2)
+      ctx.arc(p.x, p.y, r * 1.9, 0, Math.PI * 2)
       ctx.fill()
       ctx.globalAlpha = a
       ctx.beginPath()
@@ -71,12 +74,12 @@ export function createParticleLayer(canvas) {
 
   // rect is { x, y, w, h } in canvas CSS pixels.
   function burst(rect, gold) {
-    const n = Math.round(14 * scale())
+    const n = Math.round(8 * scale())
     const cx = rect.x + rect.w / 2
     const cy = rect.y + rect.h * 0.55
     for (let i = 0; i < n; i++) {
       const ang = rand(0, Math.PI * 2)
-      const sp = rand(0.8, 3.2)
+      const sp = rand(0.7, 2.4)
       const life = rand(28, 55)
       parts.push({
         x: cx + rand(-rect.w * 0.3, rect.w * 0.3),
@@ -85,7 +88,7 @@ export function createParticleLayer(canvas) {
         vy: Math.sin(ang) * sp - 0.6,
         gravity: 0.06,
         drag: 0.94,
-        size: rand(0.9, 2.1),
+        size: rand(0.7, 1.5),
         life,
         maxLife: life,
         color: pick(gold ? GOLD : GOLD.concat(WHITE)),
@@ -95,7 +98,7 @@ export function createParticleLayer(canvas) {
   }
 
   function dissolve(rect, gold) {
-    const n = Math.round(26 * scale())
+    const n = Math.round(14 * scale())
     for (let i = 0; i < n; i++) {
       const life = rand(35, 70)
       parts.push({
@@ -106,7 +109,7 @@ export function createParticleLayer(canvas) {
         vy: rand(-1.6, -0.3),
         gravity: -0.015, // dust rises
         drag: 0.97,
-        size: rand(0.8, 1.9),
+        size: rand(0.7, 1.4),
         life,
         maxLife: life,
         color: pick(gold ? GOLD : WHITE),
